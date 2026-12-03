@@ -54,13 +54,15 @@ input, select { font: inherit; padding: 8px 10px; border: 1px solid var(--borda)
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .card-resumo p { margin: 0; color: var(--suave); font-size: .9rem; }
 .card-resumo strong { font-size: 1.4rem; }
+.painel-grade > * { min-width: 0; }
 .painel-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .painel-grade h2 { font-size: 1rem; margin: 0 0 8px; }
 .linha { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--borda); }
 .linha:last-child { border-bottom: 0; }
 
 .grafico { display: flex; align-items: flex-end; gap: 8px; height: 160px; }
-.grafico .coluna { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: .75rem; }
+.grafico .coluna { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: .7rem; }
+.grafico .coluna span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grafico .barra { width: 100%; background: var(--saida); border-radius: 6px 6px 0 0; min-height: 2px; }
 
 .navegar-mes { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }

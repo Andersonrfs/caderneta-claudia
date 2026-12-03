@@ -9,7 +9,7 @@ export function GraficoSaidas({ meses }: { meses: Resumo["evolucao"] }) {
       {meses.map((m) => (
         <div key={m.mes} className="coluna" title={`${nomeDoMes(m.mes)}: ${real(m.saidas)}`}>
           <div className="barra" style={{ height: `${(m.saidas / maior) * 100}%` }} />
-          <span>{nomeDoMes(m.mes)}</span>
+          <span>{nomeDoMes(m.mes).slice(0, 3)}</span>
         </div>
       ))}
     </div>

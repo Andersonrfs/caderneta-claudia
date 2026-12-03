@@ -15,7 +15,7 @@ lib de formulário e sem lib de gráfico.
 | 2. Server e Client Component | `app/(app)/lancamentos/page.tsx` busca no servidor; `components/filtro.tsx` (busca, tudo/entradas/saídas, total filtrado) é o único pedaço de cliente da lista |
 | 3. Supabase, login, middleware, RLS | `lib/supabase-server.ts`, `lib/supabase-browser.ts`, `app/login/page.tsx`, `middleware.ts`, `supabase/migracao-auth.sql` |
 | 4. Gravar, editar, excluir | `app/(app)/lancamentos/actions.ts` (Server Actions), `components/form-lancamento.tsx` (`useActionState`, `useFormStatus`), `/lancamentos/novo`, `/lancamentos/[id]/editar` com exclusão confirmada |
-| 5. Dashboard | `/dashboard?mes=AAAA-MM` (padrão 2025-06): entradas, saídas, resultado, saldo por conta, cinco categorias que mais gastaram e gráfico de saídas mês a mês feito com divs |
+| 5. Dashboard | `/dashboard?mes=AAAA-MM` (sem `?mes`, o mês atual; o deck usa junho de 2025): entradas, saídas, resultado, saldo por conta, cinco categorias que mais gastaram e gráfico de saídas mês a mês feito com divs |
 
 ## Banco (Supabase)
 
@@ -46,7 +46,9 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
-Entre em `/login`, crie a conta `claudia@exemplo.com.br` e abra `/dashboard?mes=2025-05`.
+Crie a conta `claudia@exemplo.com.br` no painel do Supabase (**Authentication > Users > Add user**, com
+**Auto Confirm User**): o cadastro pelo app recusa o domínio `exemplo.com.br` ("Email address is invalid").
+Entre em `/login` e abra `/dashboard` (mês atual) ou `/dashboard?mes=2025-05`.
 Depois crie `paulo@exemplo.com.br` e confira que as listas são diferentes.
 
 | Comando | O que faz |
@@ -80,7 +82,7 @@ Depois crie `paulo@exemplo.com.br` e confira que as listas são diferentes.
 O que o deck de mobile chama de `/painel` aqui é o `/dashboard`. No `public/manifest.json` da aula:
 
 ```json
-"start_url": "/dashboard?mes=2025-05"
+"start_url": "/dashboard"
 ```
 
 O `next.config.js` já existe em formato CommonJS e vazio, pronto para receber o `withPWA` da aula.

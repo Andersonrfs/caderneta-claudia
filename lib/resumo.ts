@@ -39,6 +39,15 @@ export function mesesAte(mes: string, quantos: number): string[] {
   return lista;
 }
 
+// Mês corrente no horário de Brasília ("2026-12"); recebe a data para poder testar
+export function mesAtual(agora: Date = new Date()): string {
+  const partes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" })
+    .formatToParts(agora);
+  const ano = partes.find((p) => p.type === "year")!.value;
+  const mes = partes.find((p) => p.type === "month")!.value;
+  return `${ano}-${mes}`;
+}
+
 // Mês vizinho, para os links de anterior e próximo
 export const mesVizinho = (mes: string, passo: number) => {
   const [ano, m] = mes.split("-").map(Number);

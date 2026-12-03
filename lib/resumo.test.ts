@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lerMes, mesesAte, mesVizinho, montarResumo, type LinhaResumo } from "./resumo.ts";
+import { lerMes, mesAtual, mesesAte, mesVizinho, montarResumo, type LinhaResumo } from "./resumo.ts";
 
 const l = (tipo: "entrada" | "saida", valor: string, data: string, conta = 1, cat: string | null = "Mercado"): LinhaResumo => ({
   tipo, valor, data_lancamento: data, conta_id: conta, categorias: cat ? { nome: cat } : null,
@@ -23,6 +23,13 @@ test("mesesAte e mesVizinho atravessam a virada do ano", () => {
   assert.deepEqual(mesesAte("2025-02", 3), ["2024-12", "2025-01", "2025-02"]);
   assert.equal(mesVizinho("2025-01", -1), "2024-12");
   assert.equal(mesVizinho("2025-12", 1), "2026-01");
+});
+
+test("mesAtual usa o horário de Brasília", () => {
+  assert.equal(mesAtual(new Date("2026-12-03T12:00:00Z")), "2026-12");
+  // 1º de janeiro às 01h UTC ainda é 31 de dezembro em Brasília
+  assert.equal(mesAtual(new Date("2027-01-01T01:00:00Z")), "2026-12");
+  assert.equal(mesAtual(new Date("2027-01-01T03:00:00Z")), "2027-01");
 });
 
 test("montarResumo soma em centavos só o mês pedido", () => {

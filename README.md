@@ -86,6 +86,11 @@ O que o deck de mobile chama de `/painel` aqui é o `/dashboard`. No `public/man
 O `next.config.js` já existe em formato CommonJS e vazio, pronto para receber o `withPWA` da aula.
 O `.gitignore` já ignora o `sw.js` e os `workbox-*.js` que o build gera em `public`.
 
+No `runtimeCaching`, use `NetworkOnly` para `/api/` e acrescente uma regra para as páginas
+(`request.mode === "navigate"`, `NetworkFirst`). O gabarito está no roteiro
+(`docs/roteiro-mobile-com-ia.md`). O `NetworkFirst` do deck guarda cópia dos números, e sem a
+regra de páginas o app instalado não abre sem internet. O botão Sair apaga esse cache.
+
 ## Publicar na Vercel
 
 Importe o repositório e cadastre `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` em

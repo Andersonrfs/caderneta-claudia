@@ -1,0 +1,77 @@
+name: APK
+
+# A cada push, em qualquer branch, e pelo botao "Run workflow" na aba Actions.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v7
+
+      - name: Node 24 com cache do npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Java 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Sincronizar o Capacitor com o projeto android
+        run: npx cap sync android
+
+      # Todo APK precisa sair com a mesma chave, senao o celular recusa a
+      # atualizacao. Se a chave ja esta no repositorio, ela e usada; senao o
+      # Gradle cria uma nova no build e ela sobe como artefato.
+      - name: Chave de assinatura de debug
+        id: chave
+        run: |
+          mkdir -p ~/.android
+          if [ -f android/debug.keystore ]; then
+            cp android/debug.keystore ~/.android/debug.keystore
+            echo "nova=false" >> "$GITHUB_OUTPUT"
+            echo "Usando android/debug.keystore do repositorio."
+          else
+            echo "nova=true" >> "$GITHUB_OUTPUT"
+            echo "Sem android/debug.keystore: o Gradle vai criar uma chave nova."
+          fi
+
+      - name: Gerar o APK de debug
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      # A impressao digital da chave aparece no log: deve ser a mesma em todo build.
+      - name: Conferir APK e chave
+        run: |
+          ls -l android/app/build/outputs/apk/debug/app-debug.apk
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep -m1 "SHA256:"
+
+      - name: Enviar o APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Enviar a chave nova (so quando o Gradle criou uma)
+        if: steps.chave.outputs.nova == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ~/.android/debug.keystore
+          archive: false
+          include-hidden-files: true
+          if-no-files-found: error

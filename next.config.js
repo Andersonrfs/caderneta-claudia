@@ -1,4 +1,63 @@
-const defaultCache = require("next-pwa/cache");
+// A ordem importa: o worker usa a primeira regra que combinar com o pedido.
+// Pedido que nao combina com nenhuma regra vai direto para a rede, sem cache
+// (por exemplo, as chamadas ao Supabase feitas pelo navegador).
+const runtimeCaching = [
+  // 1. Rotas /api do app (o resumo do mes): so a rede, nunca copia antiga.
+  //    Pelo caminho, sem olhar protocolo nem dominio.
+  {
+    urlPattern: ({ url }) => url.pathname.startsWith("/api/"),
+    handler: "NetworkOnly",
+  },
+
+  // 3. Paginas abertas pelo navegador: rede primeiro; se a rede nao responder
+  //    em 3 s, a ultima copia do cache "paginas" (o mesmo do registrar-sw.tsx).
+  //    So guarda respostas 200: o redirecionamento para o /login fica de fora.
+  {
+    urlPattern: ({ request }) => request.mode === "navigate",
+    handler: "NetworkFirst",
+    options: {
+      cacheName: "paginas",
+      networkTimeoutSeconds: 3,
+      cacheableResponse: { statuses: [200] },
+      expiration: { maxEntries: 32, maxAgeSeconds: 7 * 24 * 60 * 60 },
+    },
+  },
+
+  // 2. Imagens, fontes, CSS e JS do proprio app: cache primeiro. Os arquivos
+  //    de /_next/static mudam de nome a cada build, entao nunca ficam velhos.
+  //    So do mesmo dominio: arquivo de outro site nao entra no cache.
+  {
+    urlPattern: ({ request, url }) =>
+      url.origin === self.origin && request.destination === "image",
+    handler: "CacheFirst",
+    options: {
+      cacheName: "imagens",
+      cacheableResponse: { statuses: [200] },
+      expiration: { maxEntries: 64, maxAgeSeconds: 30 * 24 * 60 * 60 },
+    },
+  },
+  {
+    urlPattern: ({ request, url }) =>
+      url.origin === self.origin && request.destination === "font",
+    handler: "CacheFirst",
+    options: {
+      cacheName: "fontes",
+      cacheableResponse: { statuses: [200] },
+      expiration: { maxEntries: 16, maxAgeSeconds: 365 * 24 * 60 * 60 },
+    },
+  },
+  {
+    urlPattern: ({ request, url }) =>
+      url.origin === self.origin &&
+      (request.destination === "style" || request.destination === "script"),
+    handler: "CacheFirst",
+    options: {
+      cacheName: "css-e-js",
+      cacheableResponse: { statuses: [200] },
+      expiration: { maxEntries: 64, maxAgeSeconds: 30 * 24 * 60 * 60 },
+    },
+  },
+];
 
 const withPWA = require("next-pwa")({
   dest: "public",
@@ -9,31 +68,7 @@ const withPWA = require("next-pwa")({
   buildExcludes: [/app-build-manifest\.json$/],
   // Em desenvolvimento o worker atrapalha (serve copia velha); so existe no build.
   disable: process.env.NODE_ENV === "development",
-  runtimeCaching: [
-    // Numeros do painel (/api/resumo/AAAA-MM): sempre da rede, nunca do cache.
-    // Sem internet o bloco dos numeros fica vazio, em vez de mostrar valores
-    // velhos como se fossem atuais.
-    {
-      urlPattern: ({ url }) =>
-        url.origin === self.origin && url.pathname.startsWith("/api/"),
-      handler: "NetworkOnly",
-    },
-    // Paginas abertas pela navegacao: rede primeiro e, sem internet, a ultima
-    // copia do cache "paginas" (o mesmo que o registrar-sw.tsx preenche).
-    // So guarda respostas 200: o redirecionamento para o /login fica de fora.
-    {
-      urlPattern: ({ request, url }) =>
-        request.mode === "navigate" && url.origin === self.origin,
-      handler: "NetworkFirst",
-      options: {
-        cacheName: "paginas",
-        networkTimeoutSeconds: 10,
-        cacheableResponse: { statuses: [200] },
-        expiration: { maxEntries: 32, maxAgeSeconds: 7 * 24 * 60 * 60 },
-      },
-    },
-    ...defaultCache,
-  ],
+  runtimeCaching,
 });
 
 /** @type {import('next').NextConfig} */

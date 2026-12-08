@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Financas Claudia</string>
+    <string name="title_activity_main">Financas Claudia</string>
+    <string name="package_name">com.claudia.financas</string>
+    <string name="custom_url_scheme">com.claudia.financas</string>
+</resources>

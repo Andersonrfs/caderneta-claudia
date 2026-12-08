@@ -35,19 +35,22 @@ jobs:
         run: npx cap sync android
 
       # Todo APK precisa sair com a mesma chave, senao o celular recusa a
-      # atualizacao. Se a chave ja esta no repositorio, ela e usada; senao o
-      # Gradle cria uma nova no build e ela sobe como artefato.
+      # atualizacao. A chave fica no secret DEBUG_KEYSTORE_BASE64 (o arquivo
+      # debug.keystore em base64), nunca no repositorio, que e publico.
+      # Sem o secret, o Gradle cria uma chave nova e ela sobe como artefato.
       - name: Chave de assinatura de debug
         id: chave
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
           mkdir -p ~/.android
-          if [ -f android/debug.keystore ]; then
-            cp android/debug.keystore ~/.android/debug.keystore
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
             echo "nova=false" >> "$GITHUB_OUTPUT"
-            echo "Usando android/debug.keystore do repositorio."
+            echo "Usando a chave do secret DEBUG_KEYSTORE_BASE64."
           else
             echo "nova=true" >> "$GITHUB_OUTPUT"
-            echo "Sem android/debug.keystore: o Gradle vai criar uma chave nova."
+            echo "Sem o secret DEBUG_KEYSTORE_BASE64: o Gradle vai criar uma chave nova."
           fi
 
       - name: Gerar o APK de debug

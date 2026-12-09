@@ -1,0 +1,73 @@
+name: APK
+
+# A cada push, em qualquer branch, e pelo botao "Run workflow" na aba Actions.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v7
+
+      - name: Node 24 com cache do npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Java 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Sincronizar o Capacitor com o projeto android
+        run: npx cap sync android
+
+      # Todo APK precisa sair com a mesma chave, senao o celular recusa a
+      # atualizacao. A chave fica no secret DEBUG_KEYSTORE_BASE64 (o arquivo
+      # debug.keystore em base64), nunca no repositorio, que e publico.
+      # Sem o secret, ou com um valor que nao e a chave, o build para aqui:
+      # nunca gera um APK com outra chave.
+      - name: Chave de assinatura de debug
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error title=Chave ausente::O secret DEBUG_KEYSTORE_BASE64 esta vazio ou nao existe. Crie em Settings > Secrets and variables > Actions > Repository secrets."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore 2>/dev/null || true
+          if ! keytool -list -keystore ~/.android/debug.keystore -storepass android > /dev/null 2>&1; then
+            echo "::error title=Chave invalida::O secret DEBUG_KEYSTORE_BASE64 nao e um debug.keystore em base64 (senha android)."
+            exit 1
+          fi
+          echo "Usando a chave do secret DEBUG_KEYSTORE_BASE64."
+
+      - name: Gerar o APK de debug
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      # A impressao digital da chave aparece no log: deve ser a mesma em todo build.
+      - name: Conferir APK e chave
+        run: |
+          ls -l android/app/build/outputs/apk/debug/app-debug.apk
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep -m1 "SHA256:"
+
+      - name: Enviar o APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          if-no-files-found: error
